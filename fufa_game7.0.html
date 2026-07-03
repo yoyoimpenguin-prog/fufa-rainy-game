@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FUFA 陪你度過雨天</title>
+    <style>
+        /* 全局手機優化與可愛卡通風格樣式 */
+        * {
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', "Microsoft JhengHei", sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        
+        /* 雨天可愛背景 */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #bce6ff;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 120px),
+                radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 150px),
+                linear-gradient(135deg, rgba(79, 195, 247, 0.2) 25%, transparent 25%),
+                linear-gradient(225deg, rgba(79, 195, 247, 0.2) 25%, transparent 25%),
+                linear-gradient(45deg, rgba(79, 195, 247, 0.2) 25%, transparent 25%),
+                linear-gradient(315deg, rgba(79, 195, 247, 0.2) 25%, #d5efff 25%);
+            background-position: 0 0, 0 0, 20px 0, 20px 0, 0 0, 0 0;
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px, 40px 40px, 40px 40px;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: #4a5568;
+        }
+
+        /* 遊戲主容器 */
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            max-width: 500px;
+            max-height: 900px;
+            background: rgba(255, 255, 255, 0.82); 
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 6px solid #a3d9ff; 
+            border-radius: 24px;
+        }
+
+        /* Logo 放在獨立最上方，保證絕不擋到文字 */
+        .my-custom-logo {
+            display: block;
+            margin: 15px auto 5px auto;
+            width: 225px;       
+            height: auto;      
+            max-height: 120px;
+            object-fit: contain;
+            pointer-events: none; 
+            flex-shrink: 0;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            flex: 1; 
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 15px 20px 20px 20px;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+        .screen.active {
+            display: flex;
+        }
+        
+        /* 可愛按鈕樣式 */
+        .btn {
+            background: #ff9ebb;
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #e07b96;
+            transition: all 0.05s ease;
+            margin: 10px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            width: 80%;
+            max-width: 280px;
+            text-align: center;
+        }
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #e07b96;
+        }
+        .btn-back {
+            position: absolute;
+            right: 20px;
+            bottom: 25px;
+            background: #a3e2c9;
+            box-shadow: 0 5px 0 #7ec4a7;
+            font-size: 16px;
+            padding: 8px 20px;
+            width: auto;
+            z-index: 10;
+        }
+        .btn-back:active {
+            box-shadow: 0 1px 0 #7ec4a7;
+        }
+
+        /* 標題與文字 */
+        h1 { font-size: 28px; color: #5b7fff; margin-bottom: 8px; text-align: center; margin-top: 5px; }
+        h2 { font-size: 24px; color: #5b7fff; margin-bottom: 15px; text-align: center; }
+        p { font-size: 16px; text-align: center; line-height: 1.5; margin: 5px 0; }
+
+        /* 首頁阿占與對話框樣式 */
+        .welcome-azan-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        .speech-bubble {
+            position: relative;
+            background: #ffffff;
+            border: 3px solid #ff9ebb;
+            border-radius: 20px;
+            padding: 8px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff7597;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 12px;
+            animation: float Dialog 2s ease-in-out infinite alternate;
+        }
+        .speech-bubble:after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 12px 10px 0;
+            border-style: solid;
+            border-color: #ffffff transparent;
+            display: block;
+            width: 0;
+        }
+        .speech-bubble:before {
+            content: '';
+            position: absolute;
+            bottom: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 13px 11px 0;
+            border-style: solid;
+            border-color: #ff9ebb transparent;
+            display: block;
+            width: 0;
+        }
+        .welcome-azan-img {
+            width: 240px;
+            height: 240px;
+            object-fit: contain;
+        }
+
+        /* 英“雨”GO！樣式 */
+        .vocab-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 80px;
+            padding: 5px;
+        }
+        .vocab-card {
+            background: white;
+            border: 3px solid #bce6ff;
+            border-radius: 18px;
+            padding: 12px 5px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .vocab-card:active { background: #eef8ff; transform: scale(0.98); }
+        .vocab-eng { font-size: 18px; font-weight: bold; color: #ff7597; }
+        .vocab-ch { font-size: 15px; color: #718096; margin-top: 3px; }
+
+        /* 彈窗樣式 */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.96);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 25px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .timer { font-size: 20px; font-weight: bold; color: #ff5c5c; margin-bottom: 8px; }
+        .score { font-size: 20px; font-weight: bold; color: #5b7fff; margin-bottom: 8px; }
+
+        /* 連連看網格樣式 */
+        .match3-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            background: #e1f5fe;
+            padding: 10px;
+            border-radius: 20px;
+            border: 4px dashed #90caf9;
+            width: 100%;
+            aspect-ratio: 1;
+            max-width: 340px;
+            transition: all 0.2s ease;
+        }
+        /* 刷盤面時的閃爍效果 */
+        .match3-grid.refresh-flash {
+            background: #b9f6ca;
+            border-color: #00e676;
+        }
+        .match3-cell {
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            box-shadow: 0 3px 0 #cfd8dc;
+            aspect-ratio: 1;
+            cursor: pointer;
+        }
+        .match3-cell.selected {
+            background: #fff9c4;
+            transform: scale(0.9);
+            border: 3px solid #fbc02d;
+            box-shadow: none;
+        }
+        .match3-cell.empty {
+            background: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+            pointer-events: none;
+        }
+
+        /* 第三關：接雨水畫布 */
+        .game-canvas {
+            width: 100%;
+            flex: 1;
+            max-height: 35vh;
+            background: linear-gradient(180deg, #e3f2fd 0%, #fff 100%);
+            border: 4px solid #90caf9;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+        
+        /* 裝飾用左右移動烏雲樣式 */
+        .decor-cloud {
+            position: absolute;
+            font-size: 40px;
+            top: 10px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #cloud1 {
+            left: 5%;
+            animation: cloudMove1 8s linear infinite alternate;
+        }
+        #cloud2 {
+            right: 5%;
+            animation: cloudMove2 10s linear infinite alternate;
+        }
+        @keyframes cloudMove1 {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(120px); }
+        }
+        @keyframes cloudMove2 {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-120px); }
+        }
+
+        /* 第三關阿占縮小一倍 (100px) */
+        .player-fufa-img {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;        
+            height: 100px;       
+            object-fit: contain;
+            will-change: left;
+        }
+
+        .raindrop {
+            position: absolute;
+            width: 16px;
+            height: 20px;
+            background: #4fc3f7;
+            border-radius: 0 100% 100% 100%;
+            transform: rotate(45deg);
+            z-index: 5;
+        }
+        .game-controls {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            margin-bottom: 50px;
+        }
+        .control-btn {
+            flex: 1;
+            padding: 15px;
+            font-size: 24px;
+            background: #90caf9;
+            border: none;
+            border-radius: 20px;
+            color: white;
+            box-shadow: 0 6px 0 #64b5f6;
+            cursor: pointer;
+        }
+        .control-btn:active { 
+            transform: translateY(4px); 
+            box-shadow: 0 2px 0 #64b5f6; 
+            background: #64b5f6;
+        }
+        
+        .flower-pot { font-size: 60px; margin: 15px; animation: pop 0.5s ease; }
+        @keyframes pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+        @keyframes float { 0% { transform: translateY(0); } 100% { transform: translateY(-4px); } }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        
+        <!-- Logo 放在獨立最上方 -->
+        <img src="logo.png" alt="Logo" class="my-custom-logo" onerror="this.style.display='none';">
+        
+        <!-- 歡迎畫面 -->
+        <div id="screen-welcome" class="screen active">
+            
+            <!-- 一開始的界面包含阿佔與對話框 -->
+            <div class="welcome-azan-container">
+                <div class="speech-bubble">下雨啦！</div>
+                <img src="azan.png" alt="阿占" class="welcome-azan-img" onerror="this.style.background='#ffcc80'; this.style.borderRadius='50%';">
+            </div>
+
+            <h1>FUFA 陪你度過雨天</h1>
+            <p>外面在下雨嗎？別擔心！<br>一邊玩耍一邊度過快樂的時光吧！</p>
+            <button class="btn" style="margin-top:15px;" onclick="switchScreen('screen-menu')">LET'S GO</button>
+        </div>
+
+        <!-- 主選單畫面 -->
+        <div id="screen-menu" class="screen">
+            <h2>請選擇一個遊戲：</h2>
+            <button class="btn" style="background:#6cb2eb; box-shadow:0 6px 0 #4fa0de;" onclick="switchScreen('screen-vocab')">1. 英“雨”GO！</button>
+            <button class="btn" style="background:#ffbc6c; box-shadow:0 6px 0 #e59d4c;" onclick="startLinkGame()">2. 雨天連連看</button>
+            <button class="btn" style="background:#a78bfa; box-shadow:0 6px 0 #8b5cf6;" onclick="startCatchRain()">3. 接雨水助生長</button>
+        </div>
+
+        <!-- 1. 英“雨”GO！ -->
+        <div id="screen-vocab" class="screen">
+            <h2>🌧️ 英“雨”GO！</h2>
+            <p style="margin-bottom: 15px; color:#718096; font-size:14px;">點擊卡片可以聽發發的標準英文發音喔！</p>
+            <div class="vocab-grid">
+                <div class="vocab-card" onclick="speak('Rainy day')"><div class="vocab-eng">Rainy day 🔊</div><div class="vocab-ch">雨天</div></div>
+                <div class="vocab-card" onclick="speak('Umbrella')"><div class="vocab-eng">Umbrella 🔊</div><div class="vocab-ch">雨傘</div></div>
+                <div class="vocab-card" onclick="speak('Raincoat')"><div class="vocab-eng">Raincoat 🔊</div><div class="vocab-ch">雨衣</div></div>
+                <div class="vocab-card" onclick="speak('Rain boots')"><div class="vocab-eng">Rain boots 🔊</div><div class="vocab-ch">雨鞋</div></div>
+                <div class="vocab-card" onclick="speak('Puddle')"><div class="vocab-eng">Puddle 🔊</div><div class="vocab-ch">水坑</div></div>
+                <div class="vocab-card" onclick="speak('Rainbow')"><div class="vocab-eng">Rainbow 🔊</div><div class="vocab-ch">彩虹</div></div>
+                <div class="vocab-card" onclick="speak('Lightning')"><div class="vocab-eng">Lightning 🔊</div><div class="vocab-ch">閃電</div></div>
+                <div class="vocab-card" onclick="speak('Wet')"><div class="vocab-eng">Wet 🔊</div><div class="vocab-ch">濕的</div></div>
+            </div>
+            <button class="btn btn-back" onclick="switchScreen('screen-menu')">返回選單</button>
+        </div>
+
+        <!-- 2. 連連看畫面 -->
+        <div id="screen-match3" class="screen">
+            <div id="match3-rule" class="overlay">
+                <h2>🧩 雨天連連看 規則 🧩</h2>
+                <p>點擊兩個<strong>相同</strong>的雨天圖標！<br><br>只要它們之間的連線折角<strong>不超過 2 個彎</strong>，就能成功配對消除！<br><br>✨ <strong>清空盤面後會自動產生新題目，抓緊時間拼高分吧！</strong> ✨<br><br>⏱️ 限時 1 分鐘</p>
+                <button class="btn" onclick="closeLinkRule()">開始遊戲</button>
+            </div>
+            <!-- 連連看玩完顯示：恭喜你完成任務！ -->
+            <div id="match3-result" class="overlay" style="display:none;">
+                <h2>🎉 恭喜你完成任務！ 🎉</h2>
+                <p id="match3-result-text"></p>
+                <button class="btn" onclick="switchScreen('screen-menu')">返回選單</button>
+            </div>
+            
+            <h2>🧩 雨天連連看</h2>
+            <div style="display:flex; gap:20px;">
+                <div class="timer" id="match3-timer">時間: 60s</div>
+                <div class="score" id="match3-score">得分: 0</div>
+            </div>
+            <div class="match3-grid" id="match3-board"></div>
+            <button class="btn btn-back" onclick="endLinkGame()">返回選單</button>
+        </div>
+
+        <!-- 3. 接雨水助生長 -->
+        <div id="screen-catch" class="screen">
+            <div id="catch-rule" class="overlay">
+                <h2>🌱 接雨水助生長 規則 🌱</h2>
+                <p>下雨囉！請用手指<strong>按住下方的按鈕</strong>，控制<strong>阿占</strong>左右移動！<br><br>接住天上下落的藍色小水滴 💧<br><br>⏱️ 限時 30 秒<br>集滿 <strong>30 滴或以上</strong> 就能讓種子開出夢想花朵！</p>
+                <button class="btn" onclick="closeCatchRule()">開始接雨水</button>
+            </div>
+            <div id="catch-result" class="overlay" style="display:none;">
+                <h2 id="catch-result-title">結算時間</h2>
+                <div id="flower-display"></div>
+                <p id="catch-result-text"></p>
+                <button class="btn" onclick="switchScreen('screen-menu')">返回選單</button>
+            </div>
+
+            <h2>💧 接雨水助生長</h2>
+            <div style="display: flex; gap: 20px;">
+                <div class="timer" id="catch-timer">時間: 30s</div>
+                <div class="score" id="catch-score">水滴: 0 / 30</div>
+            </div>
+            
+            <div class="game-canvas" id="catch-canvas">
+                <!-- 上方裝飾用左右移動的烏雲 -->
+                <div class="decor-cloud" id="cloud1">☁️</div>
+                <div class="decor-cloud" id="cloud2">☁️</div>
+
+                <!-- 縮小後的阿占 (100px) -->
+                <img src="azan.png" alt="阿占" class="player-fufa-img" id="player-azan" onerror="this.style.background='#ffcc80'; this.style.borderRadius='50%';">
+            </div>
+            <div class="game-controls">
+                <button class="control-btn" id="btn-left">⬅️ 左</button>
+                <button class="control-btn" id="btn-right">右 ➡️</button>
+            </div>
+            <button class="btn btn-back" onclick="endCatchGame()">返回選單</button>
+        </div>
+
+    </div>
+
+    <script>
+        function switchScreen(screenId) {
+            const screens = document.querySelectorAll('.screen');
+            for(let i=0; i<screens.length; i++) {
+                screens[i].classList.remove('active');
+            }
+            document.getElementById(screenId).classList.add('active');
+            clearInterval(moveInterval);
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.85; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // ==========================================
+        // 連連看 核心邏輯 (6x6 矩陣)
+        // ==========================================
+        let linkInterval;
+        let linkTimeLeft = 60;
+        let linkScore = 0;
+        const linkEmojis = ['💧', '☔', '🌈', '⚡', '☁️'];
+        let grid = []; 
+        let firstSelected = null;
+        const ROWS = 6;
+        const COLS = 6;
+
+        function startLinkGame() {
+            switchScreen('screen-match3');
+            document.getElementById('match3-rule').style.display = 'flex';
+            document.getElementById('match3-result').style.display = 'none';
+            linkScore = 0;
+            linkTimeLeft = 60;
+            firstSelected = null;
+            document.getElementById('match3-score').innerText = "得分: " + linkScore;
+            document.getElementById('match3-timer').innerText = "時間: " + linkTimeLeft + "s";
+            initLinkBoard();
+        }
+
+        function closeLinkRule() {
+            document.getElementById('match3-rule').style.display = 'none';
+            linkInterval = setInterval(() => {
+                linkTimeLeft--;
+                document.getElementById('match3-timer').innerText = "時間: " + linkTimeLeft + "s";
+                if(linkTimeLeft <= 0) endLinkGame(true);
+            }, 1000);
+        }
+
+        function initLinkBoard() {
+            let items = [];
+            // 內圈 4x4 共 16 個格子，放 8 對隨機雨天圖標
+            for(let i=0; i<8; i++) {
+                let emo = linkEmojis[Math.floor(Math.random() * linkEmojis.length)];
+                items.push(emo, emo); 
+            }
+            items.sort(() => Math.random() - 0.5);
+
+            grid = [];
+            let itemIndex = 0;
+            for(let r=0; r<ROWS; r++) {
+                grid[r] = [];
+                for(let c=0; c<COLS; c++) {
+                    if(r === 0 || r === ROWS-1 || c === 0 || c === COLS-1) {
+                        grid[r][c] = ''; // 最外圈留空作為通路
+                    } else {
+                        grid[r][c] = items[itemIndex++];
+                    }
+                }
+            }
+            renderLinkBoard();
+        }
+
+        function renderLinkBoard() {
+            const board = document.getElementById('match3-board');
+            board.innerHTML = '';
+            for(let r=0; r<ROWS; r++) {
+                for(let c=0; c<COLS; c++) {
+                    const cell = document.createElement('div');
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    
+                    if(grid[r][c] === '') {
+                        cell.className = 'match3-cell empty';
+                    } else {
+                        cell.className = 'match3-cell';
+                        cell.innerText = grid[r][c];
+                        cell.onclick = handleLinkClick;
+                    }
+                    board.appendChild(cell);
+                }
+            }
+        }
+
+        function handleLinkClick(e) {
+            const cell = e.currentTarget;
+            const r = parseInt(cell.dataset.row);
+            const c = parseInt(cell.dataset.col);
+
+            if(firstSelected === null) {
+                firstSelected = {r, c};
+                cell.classList.add('selected');
+            } else {
+                const prev = firstSelected;
+                const allCells = document.querySelectorAll('.match3-cell');
+                
+                allCells.forEach(el => el.classList.remove('selected'));
+                firstSelected = null;
+
+                if(prev.r === r && prev.c === c) return;
+
+                if(grid[prev.r][prev.c] === grid[r][c] && checkPath(prev.r, prev.c, r, c)) {
+                    grid[prev.r][prev.c] = '';
+                    grid[r][c] = '';
+                    linkScore += 20;
+                    document.getElementById('match3-score').innerText = "得分: " + linkScore;
+                    renderLinkBoard();
+                    
+                    // ✨ 檢查是否全部連完了
+                    if (checkGridEmpty()) {
+                        flashAndNextBoard();
+                    }
+                }
+            }
+        }
+
+        // ✨ 檢查目前遊戲盤面是否已經完全清空
+        function checkGridEmpty() {
+            for(let r=0; r<ROWS; r++) {
+                for(let c=0; c<COLS; c++) {
+                    if (grid[r][c] !== '') return false;
+                }
+            }
+            return true;
+        }
+
+        // ✨ 閃爍綠色特效，並在時間未結束前再次生成新題目
+        function flashAndNextBoard() {
+            const board = document.getElementById('match3-board');
+            board.classList.add('refresh-flash');
+            
+            setTimeout(() => {
+                board.classList.remove('refresh-flash');
+                if (linkTimeLeft > 0) {
+                    initLinkBoard(); // 重新生成新圖案
+                }
+            }, 300);
+        }
+
+        function checkPath(r1, c1, r2, c2) {
+            if (isRowLinkable(r1, c1, c2) && r1 === r2) return true;
+            if (isColLinkable(c1, r1, r2) && c1 === c2) return true;
+            
+            if (grid[r1][c2] === '' && isRowLinkable(r1, c1, c2) && isColLinkable(c2, r1, r2)) return true;
+            if (grid[r2][c1] === '' && isColLinkable(c1, r1, r2) && isRowLinkable(r2, c1, c2)) return true;
+
+            for(let c=0; c<COLS; c++) {
+                if(grid[r1][c] === '' && grid[r2][c] === '' && isRowLinkable(r1, c1, c) && isColLinkable(c, r1, r2) && isRowLinkable(r2, c, c2)) return true;
+            }
+            for(let r=0; r<ROWS; r++) {
+                if(grid[r][c1] === '' && grid[r][c2] === '' && isColLinkable(c1, r1, r) && isRowLinkable(r, c1, c2) && isColLinkable(c2, r, r2)) return true;
+            }
+            return false;
+        }
+
+        function isRowLinkable(r, c1, c2) {
+            let min = Math.min(c1, c2);
+            let max = Math.max(c1, c2);
+            for(let c = min + 1; c < max; c++) {
+                if(grid[r][c] !== '') return false;
+            }
+            return true;
+        }
+
+        function isColLinkable(c, r1, r2) {
+            let min = Math.min(r1, r2);
+            let max = Math.max(r1, r2);
+            for(let r = min + 1; r < max; r++) {
+                if(grid[r][c] !== '') return false;
+            }
+            return true;
+        }
+
+        function endLinkGame(showResult = false) {
+            clearInterval(linkInterval);
+            if(showResult) {
+                document.getElementById('match3-result').style.display = 'flex';
+                document.getElementById('match3-result-text').innerHTML = `你在雨天連連看中獲得了 <strong style="color:#ff7597; font-size:24px;">${linkScore}</strong> 分！<br>好厲害的眼力！`;
+            } else {
+                switchScreen('screen-menu');
+            }
+        }
+
+        // ==========================================
+        // 3. 接雨水助生長
+        // ==========================================
+        let catchInterval;
+        let rainDropInterval;
+        let catchTimeLeft = 30;
+        let catchScore = 0;
+        let azanLeft = 0; 
+        let canvasWidth = 0;
+        const azanWidth = 100; 
+        let moveInterval; 
+
+        function startCatchRain() {
+            switchScreen('screen-catch');
+            document.getElementById('catch-rule').style.display = 'flex';
+            document.getElementById('catch-result').style.display = 'none';
+            catchScore = 0;
+            catchTimeLeft = 30;
+            
+            const canvas = document.getElementById('catch-canvas');
+            canvasWidth = canvas.clientWidth;
+            azanLeft = (canvasWidth / 2) - (azanWidth / 2);
+            document.getElementById('player-azan').style.left = azanLeft + 'px';
+            
+            document.getElementById('catch-score').innerText = "水滴: 0 / 30";
+            document.getElementById('catch-timer').innerText = "時間: " + catchTimeLeft + "s";
+            
+            const drops = document.querySelectorAll('.raindrop');
+            drops.forEach(d => d.remove());
+        }
+
+        function closeCatchRule() {
+            document.getElementById('catch-rule').style.display = 'none';
+            catchInterval = setInterval(() => {
+                catchTimeLeft--;
+                document.getElementById('catch-timer').innerText = "時間: " + catchTimeLeft + "s";
+                if(catchTimeLeft <= 0) endCatchGame(true);
+            }, 1000);
+
+            rainDropInterval = setInterval(createRaindrop, 400); 
+        }
+
+        function setupController(btnId, speed) {
+            const btn = document.getElementById(btnId);
+            const startMove = (e) => {
+                e.preventDefault();
+                clearInterval(moveInterval);
+                moveInterval = setInterval(() => {
+                    azanLeft += speed;
+                    if (azanLeft < 0) azanLeft = 0;
+                    if (azanLeft > canvasWidth - azanWidth) azanLeft = canvasWidth - azanWidth;
+                    document.getElementById('player-azan').style.left = azanLeft + 'px';
+                }, 15);
+            };
+
+            const stopMove = () => { clearInterval(moveInterval); };
+
+            btn.addEventListener('touchstart', startMove);
+            btn.addEventListener('touchend', stopMove);
+            btn.addEventListener('mousedown', startMove);
+            btn.addEventListener('mouseup', stopMove);
+            btn.addEventListener('mouseleave', stopMove);
+        }
+
+        setupController('btn-left', -7);
+        setupController('btn-right', 7);
+
+        function createRaindrop() {
+            const canvas = document.getElementById('catch-canvas');
+            if(!canvas) return;
+            
+            const drop = document.createElement('div');
+            drop.className = 'raindrop';
+            
+            const randomX = Math.random() * (canvasWidth - 16);
+            drop.style.left = randomX + 'px';
+            drop.style.top = '0px';
+            canvas.appendChild(drop);
+
+            let dropY = 0;
+            const canvasHeight = canvas.clientHeight;
+            let fallSpeed = 4 + Math.random() * 4; 
+
+            let dropTimer = setInterval(() => {
+                if(catchTimeLeft <= 0) {
+                    clearInterval(dropTimer);
+                    drop.remove();
+                    return;
+                }
+                
+                dropY += fallSpeed;
+                drop.style.top = dropY + 'px';
+
+                if (dropY >= (canvasHeight - 110) && dropY <= (canvasHeight - 15)) {
+                    const dropX = parseFloat(drop.style.left);
+                    if (dropX + 10 >= azanLeft && dropX <= azanLeft + azanWidth) {
+                        catchScore++;
+                        document.getElementById('catch-score').innerText = `水滴: ${catchScore} / 30`;
+                        clearInterval(dropTimer);
+                        drop.remove();
+                    }
+                }
+
+                if (dropY > canvasHeight) {
+                    clearInterval(dropTimer);
+                    drop.remove();
+                }
+            }, 20);
+        }
+
+        function endCatchGame(showResult = false) {
+            clearInterval(catchInterval);
+            clearInterval(rainDropInterval);
+            clearInterval(moveInterval);
+            
+            if(showResult) {
+                document.getElementById('catch-result').style.display = 'flex';
+                const title = document.getElementById('catch-result-title');
+                const flowerDisplay = document.getElementById('flower-display');
+                const text = document.getElementById('catch-result-text');
+
+                if (catchScore >= 30) {
+                    title.innerText = "🌻 成功栽培！ 🌻";
+                    flowerDisplay.className = "flower-pot";
+                    flowerDisplay.innerText = "🌸✨🌻";
+                    text.innerHTML = `太棒了！你用雙手控制阿占接到了 <span style="color:#a78bfa; font-size:22px; font-weight:bold;">${catchScore}</span> 滴水！<br>成功達到 30 滴目標，小種子開出美麗的<strong>夢想花朵</strong>囉！`;
+                } else {
+                    title.innerText = "🌱 再接再厲！ 🌱";
+                    flowerDisplay.className = "flower-pot";
+                    flowerDisplay.innerText = "🌱💧";
+                    text.innerHTML = `你接到了 <span style="color:#ff5c5c; font-size:22px; font-weight:bold;">${catchScore}</span> 滴水。<br>還差一點點就能達到 30 滴囉，手指再動快一點點，再試一次吧！`;
+                }
+            } else {
+                switchScreen('screen-menu');
+            }
+        }
+    </script>
+</body>
+</html>
